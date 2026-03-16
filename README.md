@@ -1,68 +1,54 @@
-# Integrated Smart Asset Management System
+# SmartLab Management System
 
-Frontend: Vite + React + TypeScript  
-Backend: Express + Prisma + Clerk  
-Database: PostgreSQL
+A full-stack lab management platform for tracking inventory, equipment maintenance, and alerts across multiple lab facilities.
 
-## Local setup
+**Frontend:** Vite + React + TypeScript + Tailwind CSS  
+**Backend:** Express + Prisma  
+**Database:** PostgreSQL
+
+## Quick Start
 
 1. Install dependencies:
+   ```bash
+   npm install
+   ```
 
-```sh
-npm install
+2. Copy `.env.example` to `.env` and set your `DATABASE_URL`.
+
+3. Setup database (generate client, push schema, seed demo data):
+   ```bash
+   npm run db:setup
+   ```
+
+4. Start everything:
+   ```bash
+   npm run dev:full
+   ```
+
+| Service | URL |
+|---|---|
+| Main App | http://localhost:8080 |
+| API | http://localhost:4000 |
+| DB Viewer | http://localhost:5001 |
+
+## Features
+
+- Dashboard with real-time stats across all labs
+- Lab management — add/delete labs with city tracking
+- Inventory tracking — add items, update stock levels, filter by category/status
+- Equipment maintenance — log service dates, track overdue equipment
+- Alerts center — mark read, dismiss alerts
+- Database viewer — separate read-only browser for all database tables
+
+## Scripts
+
+```bash
+npm run dev           # Frontend only
+npm run dev:api       # API server only
+npm run dev:db-viewer # DB viewer only
+npm run dev:full      # All three concurrently
+npm run db:seed       # Re-seed demo data
+npm run build         # Production build
 ```
 
-2. Create env file:
-
-```sh
-cp .env.example .env
-```
-
-3. Update `.env` with your Clerk and PostgreSQL credentials.
-
-4. Generate Prisma client + push schema + seed:
-
-```sh
-npm run db:setup
-```
-
-5. Run web + API together:
-
-```sh
-npm run dev:full
-```
-
-## Production deployment (recommended)
-
-### 1) Backend + DB on Render
-
-- Use `render.yaml` from this repo.
-- Set environment variables:
-  - `DATABASE_URL` (Render PostgreSQL internal URL)
-  - `CLERK_SECRET_KEY`
-  - `CLERK_PUBLISHABLE_KEY`
-  - `FRONTEND_ORIGIN` (your frontend domain)
-- Deploy command:
-  - Build: `npm install && npm run db:generate && npm run build`
-  - Start: `npm run start:api`
-
-### 2) Frontend on Vercel
-
-- Import this repo in Vercel.
-- Build command: `npm run build`
-- Output directory: `dist`
-- Set:
-  - `VITE_API_URL` to your Render API URL
-  - `VITE_CLERK_PUBLISHABLE_KEY`
-
-## Useful scripts
-
-- `npm run dev` - frontend only
-- `npm run dev:api` - backend only
-- `npm run dev:full` - frontend + backend
-- `npm run db:generate` - Prisma client generate
-- `npm run db:push` - apply schema changes
-- `npm run db:migrate:deploy` - run production migrations
-- `npm run db:seed` - seed sample data
-- `npm run build` - production build
-- `npm run lint` - lint check
+See `DEPLOYMENT.md` for production deployment instructions.

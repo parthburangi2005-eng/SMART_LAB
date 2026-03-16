@@ -1,9 +1,9 @@
 services:
   - type: web
-    name: asset-sync-api
+    name: smartlab-api
     env: node
     plan: free
-    buildCommand: npm install && npm run db:generate && npm run db:push
+    buildCommand: npm install && npm run db:generate && npm run db:push && npm run db:seed
     startCommand: npm run start:api
     healthCheckPath: /api/health
     envVars:
@@ -13,15 +13,11 @@ services:
         value: 4000
       - key: DATABASE_URL
         fromDatabase:
-          name: asset-sync-db
+          name: smartlab-db
           property: connectionString
-      - key: CLERK_SECRET_KEY
-        sync: false
-      - key: CLERK_PUBLISHABLE_KEY
-        sync: false
       - key: FRONTEND_ORIGIN
         sync: false
 
 databases:
-  - name: asset-sync-db
+  - name: smartlab-db
     plan: free

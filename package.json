@@ -6,8 +6,10 @@
   "scripts": {
     "dev": "vite",
     "dev:api": "tsx watch server/index.ts",
-    "dev:full": "concurrently \"npm run dev\" \"npm run dev:api\"",
+    "dev:db-viewer": "tsx watch db-viewer/index.ts",
+    "dev:full": "concurrently \"npm run dev\" \"npm run dev:api\" \"npm run dev:db-viewer\"",
     "start:api": "tsx server/index.ts",
+    "start:db-viewer": "tsx db-viewer/index.ts",
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
@@ -21,8 +23,6 @@
     "db:setup": "npm run db:generate && npm run db:push && npm run db:seed"
   },
   "dependencies": {
-    "@clerk/clerk-react": "^5.61.3",
-    "@clerk/express": "^1.7.76",
     "@hookform/resolvers": "^3.10.0",
     "@prisma/adapter-pg": "^7.4.2",
     "@prisma/client": "^7.4.2",

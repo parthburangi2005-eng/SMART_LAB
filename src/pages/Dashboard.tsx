@@ -1,50 +1,41 @@
 import {
-  Building2,
-  Package,
-  Wrench,
-  AlertTriangle,
-  Bell,
-  ArrowRight,
-  TrendingUp,
+  Building2, Package, Wrench, AlertTriangle, Bell, ArrowRight, TrendingUp,
 } from "lucide-react";
 import StatCard from "@/components/StatCard";
 import StatusBadge from "@/components/StatusBadge";
 import { Link } from "react-router-dom";
-import { useAuth } from "@clerk/clerk-react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import type { Alert, DashboardStats, Equipment, InventoryItem, Lab } from "@/types/domain";
 
 const Dashboard = () => {
-  const { getToken, isLoaded, isSignedIn } = useAuth();
-  const { data: dashboardStats } = useQuery({
+  const { data: dashboardStats, isLoading } = useQuery({
     queryKey: ["dashboard"],
-    queryFn: () => apiGet<DashboardStats>("/api/dashboard", getToken),
-    enabled: isLoaded && isSignedIn,
+    queryFn: () => apiGet<DashboardStats>("/api/dashboard"),
   });
   const { data: alerts = [] } = useQuery({
     queryKey: ["alerts", "dashboard"],
-    queryFn: () => apiGet<Alert[]>("/api/alerts", getToken),
-    enabled: isLoaded && isSignedIn,
+    queryFn: () => apiGet<Alert[]>("/api/alerts"),
   });
   const { data: labs = [] } = useQuery({
     queryKey: ["labs", "dashboard"],
-    queryFn: () => apiGet<Lab[]>("/api/labs", getToken),
-    enabled: isLoaded && isSignedIn,
+    queryFn: () => apiGet<Lab[]>("/api/labs"),
   });
   const { data: equipmentList = [] } = useQuery({
     queryKey: ["equipment", "dashboard"],
-    queryFn: () => apiGet<Equipment[]>("/api/equipment", getToken),
-    enabled: isLoaded && isSignedIn,
+    queryFn: () => apiGet<Equipment[]>("/api/equipment"),
   });
   const { data: inventoryItems = [] } = useQuery({
     queryKey: ["inventory", "dashboard"],
-    queryFn: () => apiGet<InventoryItem[]>("/api/inventory", getToken),
-    enabled: isLoaded && isSignedIn,
+    queryFn: () => apiGet<InventoryItem[]>("/api/inventory"),
   });
 
-  if (!dashboardStats) {
-    return <div className="text-sm text-muted-foreground">Loading dashboard...</div>;
+  if (isLoading || !dashboardStats) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-sm text-muted-foreground animate-pulse">Loading dashboard...</div>
+      </div>
+    );
   }
 
   const recentAlerts = alerts.slice(0, 5);
@@ -59,7 +50,6 @@ const Dashboard = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-foreground">HQ Dashboard</h1>
         <p className="text-sm text-muted-foreground mt-1">
@@ -67,7 +57,6 @@ const Dashboard = () => {
         </p>
       </div>
 
-      {/* Stats Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           title="Total Labs"
@@ -98,9 +87,7 @@ const Dashboard = () => {
         />
       </div>
 
-      {/* Main Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Alerts */}
         <div className="lg:col-span-2 bg-card rounded-xl border border-border p-5 shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-semibold text-card-foreground flex items-center gap-2">
@@ -112,13 +99,14 @@ const Dashboard = () => {
             </Link>
           </div>
           <div className="space-y-3">
+            {recentAlerts.length === 0 && (
+              <p className="text-sm text-muted-foreground text-center py-8">No recent alerts</p>
+            )}
             {recentAlerts.map((alert) => (
               <div
                 key={alert.id}
                 className={`flex items-start gap-3 p-3 rounded-lg border transition-colors ${
-                  !alert.read
-                    ? "bg-muted/50 border-border"
-                    : "border-transparent"
+                  !alert.read ? "bg-muted/50 border-border" : "border-transparent"
                 }`}
               >
                 <div
@@ -131,9 +119,7 @@ const Dashboard = () => {
                   <div className="flex items-center gap-2 mt-1">
                     <span className="text-[11px] text-muted-foreground">{alert.labName}</span>
                     <span className="text-[11px] text-muted-foreground">·</span>
-                    <span className="text-[11px] text-muted-foreground">
-                      {formatTimeAgo(alert.timestamp)}
-                    </span>
+                    <span className="text-[11px] text-muted-foreground">{formatTimeAgo(alert.timestamp)}</span>
                   </div>
                 </div>
               </div>
@@ -141,7 +127,6 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* Lab Overview by City */}
         <div className="bg-card rounded-xl border border-border p-5 shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-semibold text-card-foreground flex items-center gap-2">
@@ -153,7 +138,7 @@ const Dashboard = () => {
             </Link>
           </div>
           <div className="space-y-2.5">
-            {Object.entries(cityStats).map(([city, stats]) => (
+            {Object.entries(cityStats).slice(0, 8).map(([city, stats]) => (
               <div key={city} className="flex items-center justify-between py-2 border-b border-border last:border-0">
                 <div>
                   <p className="text-sm font-medium text-card-foreground">{city}</p>
@@ -179,9 +164,7 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* Bottom Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Critical Equipment */}
         <div className="bg-card rounded-xl border border-border p-5 shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-semibold text-card-foreground flex items-center gap-2">
@@ -209,7 +192,6 @@ const Dashboard = () => {
           )}
         </div>
 
-        {/* Low Stock Items */}
         <div className="bg-card rounded-xl border border-border p-5 shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-semibold text-card-foreground flex items-center gap-2">

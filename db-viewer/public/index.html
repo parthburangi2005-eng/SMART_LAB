@@ -1,0 +1,79 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SmartLab - Database Viewer</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0f1117;color:#e2e8f0;min-height:100vh}
+header{background:#1a1d27;border-bottom:1px solid #2d3148;padding:16px 24px;display:flex;align-items:center;justify-content:space-between}
+header h1{font-size:18px;font-weight:700;color:#fff}
+.db-status{font-size:12px;color:#64748b;background:#1e2235;padding:4px 10px;border-radius:20px}
+.tabs{display:flex;gap:4px;padding:16px 24px 0;border-bottom:1px solid #2d3148;background:#1a1d27}
+.tab{padding:8px 16px;border-radius:8px 8px 0 0;font-size:13px;font-weight:500;cursor:pointer;color:#64748b;border:none;background:transparent;transition:all .15s}
+.tab.active{background:#0f1117;color:#e2e8f0;border:1px solid #2d3148;border-bottom:1px solid #0f1117}
+.tab:hover:not(.active){color:#94a3b8}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:20px 24px}
+.stat{background:#1a1d27;border:1px solid #2d3148;border-radius:10px;padding:16px}
+.stat-label{font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:.05em}
+.stat-value{font-size:28px;font-weight:700;color:#fff;margin-top:4px}
+.content{padding:0 24px 24px}
+.toolbar{display:flex;gap:8px;margin:16px 0 8px}
+.toolbar input{flex:1;background:#1a1d27;border:1px solid #2d3148;border-radius:8px;padding:8px 12px;color:#e2e8f0;font-size:13px;outline:none}
+.toolbar input:focus{border-color:#6366f1}
+.refresh-btn{background:#1a1d27;border:1px solid #2d3148;color:#94a3b8;border-radius:8px;padding:8px 14px;font-size:13px;cursor:pointer}
+.refresh-btn:hover{background:#2d3148}
+.count{font-size:12px;color:#64748b;margin-bottom:8px}
+table{width:100%;border-collapse:collapse;background:#1a1d27;border-radius:10px;overflow:hidden;border:1px solid #2d3148}
+th{text-align:left;font-size:11px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.05em;padding:10px 14px;background:#141720;border-bottom:1px solid #2d3148}
+td{padding:10px 14px;font-size:13px;border-bottom:1px solid #1e2235;color:#cbd5e1}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#1e2235}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}
+.bg{background:#14532d22;color:#4ade80;border:1px solid #14532d}
+.by{background:#78350f22;color:#fbbf24;border:1px solid #78350f}
+.br{background:#7f1d1d22;color:#f87171;border:1px solid #7f1d1d}
+.bb{background:#1e3a5f22;color:#60a5fa;border:1px solid #1e3a5f}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.loading{text-align:center;padding:40px;color:#64748b;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>SmartLab - Database Viewer</h1>
+  <span class="db-status" id="db-status">Connecting...</span>
+</header>
+<div class="stats">
+  <div class="stat"><div class="stat-label">Labs</div><div class="stat-value" id="s-labs">-</div></div>
+  <div class="stat"><div class="stat-label">Inventory Items</div><div class="stat-value" id="s-inv">-</div></div>
+  <div class="stat"><div class="stat-label">Equipment</div><div class="stat-value" id="s-eq">-</div></div>
+  <div class="stat"><div class="stat-label">Alerts</div><div class="stat-value" id="s-al">-</div></div>
+</div>
+<div class="tabs">
+  <button class="tab active" onclick="showTab('labs')">Labs</button>
+  <button class="tab" onclick="showTab('inventory')">Inventory</button>
+  <button class="tab" onclick="showTab('equipment')">Equipment</button>
+  <button class="tab" onclick="showTab('alerts')">Alerts</button>
+</div>
+<div class="content">
+  <div class="toolbar">
+    <input type="text" id="search" placeholder="Filter rows..." oninput="filterRows()" />
+    <button class="refresh-btn" onclick="loadAll()">Refresh</button>
+  </div>
+  <div id="count" class="count"></div>
+  <div id="table-container"><div class="loading">Loading...</div></div>
+</div>
+<script>
+var currentTab='labs',allData=[];
+async function loadStats(){try{var r=await fetch('/api/stats'),d=await r.json();document.getElementById('s-labs').textContent=d.labs;document.getElementById('s-inv').textContent=d.inventory;document.getElementById('s-eq').textContent=d.equipment;document.getElementById('s-al').textContent=d.alerts;document.getElementById('db-status').textContent='Connected';document.getElementById('db-status').style.color='#4ade80';}catch(e){document.getElementById('db-status').textContent='Disconnected';document.getElementById('db-status').style.color='#f87171';}}
+async function loadTab(tab){document.getElementById('table-container').innerHTML='<div class="loading">Loading...</div>';try{var r=await fetch('/api/'+tab);allData=await r.json();renderTable(tab,allData);}catch(e){document.getElementById('table-container').innerHTML='<div class="loading">Error loading data</div>';}}
+function showTab(tab){currentTab=tab;document.querySelectorAll('.tab').forEach(function(t,i){t.classList.toggle('active',['labs','inventory','equipment','alerts'][i]===tab);});document.getElementById('search').value='';loadTab(tab);}
+function filterRows(){var q=document.getElementById('search').value.toLowerCase();var filtered=allData.filter(function(r){return JSON.stringify(r).toLowerCase().includes(q);});renderTable(currentTab,filtered);}
+function badge(val,cls){return '<span class="badge '+cls+'"><span class="dot"></span>'+val+'</span>';}
+function renderTable(tab,data){document.getElementById('count').textContent=data.length+' rows';if(!data.length){document.getElementById('table-container').innerHTML='<div class="loading">No data found</div>';return;}var html='<table><thead><tr>';if(tab==='labs'){html+='<th>Code</th><th>Name</th><th>City</th><th>Inventory</th><th>Equipment</th><th>Alerts</th><th>Created</th></tr></thead><tbody>';data.forEach(function(r){html+='<tr><td><code>'+r.code+'</code></td><td>'+r.name+'</td><td>'+r.city+'</td><td>'+(r._count?r._count.inventoryItems:0)+'</td><td>'+(r._count?r._count.equipment:0)+'</td><td>'+(r._count?r._count.alerts:0)+'</td><td>'+new Date(r.createdAt).toLocaleDateString()+'</td></tr>';});}else if(tab==='inventory'){html+='<th>Name</th><th>Lab</th><th>Category</th><th>Stock</th><th>Min</th><th>Max</th><th>Unit</th><th>Updated</th></tr></thead><tbody>';data.forEach(function(r){var pct=Math.round((r.currentStock/r.maxCapacity)*100);var cls=pct>40?'bg':pct>20?'by':'br';html+='<tr><td>'+r.name+'</td><td>'+(r.lab?r.lab.name:'')+'</td><td>'+r.category+'</td><td>'+badge(r.currentStock+' '+r.unit,cls)+'</td><td>'+r.minThreshold+'</td><td>'+r.maxCapacity+'</td><td>'+r.unit+'</td><td>'+new Date(r.lastUpdated).toLocaleDateString()+'</td></tr>';});}else if(tab==='equipment'){html+='<th>Name</th><th>Lab</th><th>Type</th><th>Manufacturer</th><th>Model</th><th>Last Service</th><th>Interval</th></tr></thead><tbody>';data.forEach(function(r){html+='<tr><td>'+r.name+'</td><td>'+(r.lab?r.lab.name:'')+'</td><td>'+r.type+'</td><td>'+r.manufacturer+'</td><td>'+r.model+'</td><td>'+new Date(r.lastService).toLocaleDateString()+'</td><td>'+r.serviceIntervalDays+' days</td></tr>';});}else if(tab==='alerts'){html+='<th>Message</th><th>Lab</th><th>Type</th><th>Severity</th><th>Status</th><th>Created</th></tr></thead><tbody>';data.forEach(function(r){var sc=r.severity==='critical'?'br':'by';var rc=r.read?'bg':'bb';html+='<tr><td>'+r.message+'</td><td>'+(r.lab?r.lab.name:'HQ')+'</td><td>'+badge(r.type,'bb')+'</td><td>'+badge(r.severity,sc)+'</td><td>'+badge(r.read?'read':'unread',rc)+'</td><td>'+new Date(r.createdAt).toLocaleString()+'</td></tr>';});}html+='</tbody></table>';document.getElementById('table-container').innerHTML=html;}
+function loadAll(){loadStats();loadTab(currentTab);}
+loadAll();setInterval(loadStats,30000);
+</script>
+</body>
+</html>
